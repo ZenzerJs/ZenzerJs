@@ -494,7 +494,19 @@ def write_skills_light(src: Path, dst: Path, themes: dict) -> bool:
     # Preserve Stacktris animation and artwork. Fit the title to each README layout.
     for scheme, source in (("dark", src.read_text(encoding="utf-8")), ("light", content)):
         for layout, width in (("wide", 896), ("narrow", 420)):
-            board = source.replace('viewBox="0 0 920 580"', 'viewBox="40 0 840 580"')
+            # Tint the empty grid with the profile accent, keeping block faces intact.
+            accent = themes[scheme]["accent"]
+            def grid_cell(match):
+                x, y = map(int, match.groups())
+                alternate = ((x - 40) // 56 + (y - 96) // 56) % 2
+                tint = ".028" if alternate else "0"
+                return (f'<rect x="{x}" y="{y}" width="56" height="56" '
+                        f'fill="{accent}" fill-opacity="{tint}" stroke="{accent}" stroke-opacity=".08"/>')
+
+            board = re.sub(r'<rect x="(\d+)" y="(\d+)" width="56" height="56" fill="none" stroke="#(?:141b33|eaeef2)"/>',
+                           grid_cell, source)
+            board = board.replace("#050814", "#151412" if scheme == "dark" else "#292622")
+            board = board.replace('viewBox="0 0 920 580"', 'viewBox="40 0 840 580"')
             board = board.replace('width="920" height="580" role=', 'width="840" height="580" role=')
             board = re.sub(r'text\{font-family:[^;]+;font-weight:800;', f'text{{font-family:{SANS};font-weight:700;', board)
             board = board.replace("stroke-width:3px", "stroke-width:1.6px").replace("letter-spacing:.4px", "letter-spacing:0")
