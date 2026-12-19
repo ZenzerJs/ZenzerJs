@@ -16,8 +16,8 @@ jobs:
         with:
           github_user_name: ZenzerJs
           outputs: |
-            dist/github-snake.svg
-            dist/github-snake-dark.svg?palette=github-dark
+            dist/github-snake.svg?color_snake=#713008&color_dots=#f6f2ec,#fce4b5,#f9c464,#eb921c,#b45309
+            dist/github-snake-dark.svg?color_snake=#ffe5a3&color_dots=#201f1e,#58380f,#97560b,#cc7908,#f59e0b
       - uses: crazy-max/ghaction-github-pages@v4
         with:
           target_branch: output
