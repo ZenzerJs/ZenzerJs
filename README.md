@@ -15,11 +15,7 @@
 <br>
 
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="skills.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/skills-light.svg">
-    <img src="skills.svg" alt="Tech stack generated with Stacktris" width="100%" loading="lazy" decoding="async">
-  </picture>
+<picture><source media="(prefers-color-scheme: dark) and (max-width: 640px) and (prefers-reduced-motion: reduce)" type="image/svg+xml" srcset="./assets/profile-narrow-dark-stack-static.svg"><source media="(prefers-color-scheme: dark) and (min-width: 641px) and (prefers-reduced-motion: reduce)" type="image/svg+xml" srcset="./assets/profile-wide-dark-stack-static.svg"><source media="(prefers-color-scheme: light) and (max-width: 640px) and (prefers-reduced-motion: reduce)" type="image/svg+xml" srcset="./assets/profile-narrow-light-stack-static.svg"><source media="(prefers-color-scheme: light) and (min-width: 641px) and (prefers-reduced-motion: reduce)" type="image/svg+xml" srcset="./assets/profile-wide-light-stack-static.svg"><source media="(prefers-color-scheme: dark) and (max-width: 640px)" type="image/svg+xml" srcset="./assets/profile-narrow-dark-stack.svg"><source media="(prefers-color-scheme: dark) and (min-width: 641px)" type="image/svg+xml" srcset="./assets/profile-wide-dark-stack.svg"><source media="(prefers-color-scheme: light) and (max-width: 640px)" type="image/svg+xml" srcset="./assets/profile-narrow-light-stack.svg"><source media="(prefers-color-scheme: light) and (min-width: 641px)" type="image/svg+xml" srcset="./assets/profile-wide-light-stack.svg"><img src="./assets/profile-wide-dark-stack-static.svg" width="100%" alt="Tech stack generated with Stacktris" loading="lazy" decoding="async" align="top"></picture>
   <br>
   <sub>Generated with <a href="https://github.com/ZenzerJs/Stacktris">Stacktris</a></sub>
 </div>

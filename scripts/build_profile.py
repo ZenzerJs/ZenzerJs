@@ -19,6 +19,7 @@ import argparse
 import html
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -256,16 +257,16 @@ def render_header(p: dict[str, Any], merged: int, w: int, narrow: bool, t: dict[
 
     if not narrow:
         title_size, title_y = 46, 66
-        name_size = 11
-        tag_size, tag_y = 17, 104
-        meta_size, meta_y = 12, 134
+        name_size = 13
+        tag_size, tag_y = 19, 104
+        meta_size, meta_y = 14, 134
         h = 182
     else:
         title_size, title_y = 36, 54
-        name_size = 10
-        tag_size, tag_y = 14.5, 88
-        meta_size, meta_y = 10.5, 114
-        h = 168
+        name_size = 12
+        tag_size, tag_y = 16.5, 94
+        meta_size, meta_y = 12, 122
+        h = 178
 
     name_label = ident["name"].upper()
     name_tracking = 2.2 if not narrow else 1.6
@@ -295,7 +296,7 @@ def render_header(p: dict[str, Any], merged: int, w: int, narrow: bool, t: dict[
     body.append(text(w, title_y, "1,700+", 26 if narrow else 36, accent,
                      weight=650, anchor="end", tracking=-.8))
     body.append(text(w, title_y+17 if narrow else title_y+22, "CI TESTS",
-                     10 if narrow else 12, t["text"], mono=True, anchor="end", tracking=1.6))
+                     12 if narrow else 14, t["text"], mono=True, anchor="end", tracking=1.6))
     body.append(waveform(w, h, narrow, animated))
 
     tagline = require_fit("Header tagline", ident["tagline"], w, tag_size)
@@ -320,9 +321,9 @@ def render_header(p: dict[str, Any], merged: int, w: int, narrow: bool, t: dict[
 
 def render_section(title: str, subtitle: str, w: int, narrow: bool, t: dict[str, str]) -> str:
     if not narrow:
-        h, ty, sy, tsize, ssize = 104, 60, 85, 13, 14
+        h, ty, sy, tsize, ssize = 110, 58, 88, 16, 16
     else:
-        h, ty, sy, tsize, ssize = 88, 48, 70, 12, 12.5
+        h, ty, sy, tsize, ssize = 98, 46, 76, 16, 15
     tracking = 1.8 if not narrow else 1.5
     body = [
         text(0, ty, title.upper(), tsize, t["text"], weight=700, tracking=tracking),
@@ -335,8 +336,8 @@ def render_section(title: str, subtitle: str, w: int, narrow: bool, t: dict[str,
 def render_minor_heading(label: str, w: int, narrow: bool, t: dict[str, str], indent: float) -> str:
     h = 58 if not narrow else 48
     y = 40 if not narrow else 33
-    size = 10.5 if not narrow else 10
-    body = text(indent, y, label.upper(), size, t["faint"], weight=600, tracking=1.6)
+    size = 14
+    body = text(indent, y, label.upper(), size, t["muted"], weight=600, tracking=1.6)
     return svg(w, h, label, body, t)
 
 
@@ -365,13 +366,13 @@ def render_oss_repo(item: dict[str, Any], cw: float, narrow: bool, t: dict[str, 
     owner, name = item["repo"].split("/", 1)
     if not narrow:
         h = 56
-        require_fit("OSS repo", item["repo"], cw - 24, 14.5)
-        body = spans(40, 34, [(f"{owner}/", t["muted"], 400), (name, t["text"], 600)], 14.5)
+        require_fit("OSS repo", item["repo"], cw - 24, 16)
+        body = spans(40, 34, [(f"{owner}/", t["muted"], 400), (name, t["text"], 600)], 16)
     else:
-        h = 76
-        require_fit("OSS owner (narrow)", f"{owner}/", cw - 12, 11)
-        require_fit("OSS name (narrow)", name, cw - 12, 13.5, weight=600)
-        body = text(30, 30, f"{owner}/", 11, t["muted"]) + text(30, 49, name, 13.5, t["text"], weight=600)
+        h = 92
+        require_fit("OSS owner (narrow)", f"{owner}/", cw - 12, 13)
+        require_fit("OSS name (narrow)", name, cw - 12, 16, weight=600)
+        body = text(30, 30, f"{owner}/", 13, t["muted"]) + text(30, 53, name, 16, t["text"], weight=600)
     body += hairline(h - 0.5, 0, cw, t)
     body += mark(item["repo"], 0, 25 if narrow else 16, 20 if narrow else 24, t)
     return svg(cw, h, f"Repository {item['repo']}", body, t)
@@ -382,15 +383,15 @@ def render_oss_pr(item: dict[str, Any], cw: float, narrow: bool, t: dict[str, st
     if not narrow:
         h = 56
         title_x = 72
-        require_fit("OSS PR title", item["title"], cw - title_x - 4, 14)
-        body = text(0, 34, num, 13, t["accent"], mono=True, weight=500)
-        body += text(title_x, 34, item["title"], 14, t["muted"])
+        require_fit("OSS PR title", item["title"], cw - title_x - 24, 16)
+        body = text(0, 34, num, 15, t["accent"], mono=True, weight=500)
+        body += text(title_x, 34, item["title"], 16, t["muted"])
     else:
-        h = 76
-        lines = wrap(item["title"], cw - 8, 11.5, max_lines=2)
-        body = text(0, 30, num, 12, t["accent"], mono=True, weight=500)
+        h = 92
+        lines = wrap(item["title"], cw - 8, 14, max_lines=3)
+        body = text(0, 30, num, 15, t["accent"], mono=True, weight=500)
         for i, ln in enumerate(lines):
-            body += text(0, 49 + i * 15, ln, 11.5, t["muted"])
+            body += text(0, 46 + i * 18, ln, 14, t["muted"])
     body += hairline(h - 0.5, 0, cw, t)
     body += arrow(cw, 30 if narrow else 34, t)
     return svg(cw, h, f"Pull request {item['repo']} {num}: {item['title']}", body, t)
@@ -399,32 +400,32 @@ def render_oss_pr(item: dict[str, Any], cw: float, narrow: bool, t: dict[str, st
 def render_project(item: dict[str, Any], index: int, w: int, narrow: bool, t: dict[str, str]) -> str:
     idx = f"{index:02d}"
     if not narrow:
-        h, indent = 80, 40
-        name_w = text_px(item["name"], 16, weight=600)
-        tech_w = text_px(item["tech"], 11.5, mono=True)
+        h, indent = 88, 40
+        name_w = text_px(item["name"], 18, weight=600)
+        tech_w = text_px(item["tech"], 13.5, mono=True)
         if indent + name_w + 32 + tech_w > w:
             raise FitError(f"Project {item['name']}: name and tech overlap.")
-        desc = require_fit(f"Project {item['name']} description", item["description"], w - indent, 14)
+        desc = require_fit(f"Project {item['name']} description", item["description"], w - indent, 16)
         body = [
             mark(item["name"], 0, 15, 20 if narrow else 24, t),
-            text(indent, 34, item["name"], 16, t["text"], weight=600),
-            text(w-24, 34, item["tech"], 11.5, t["muted"], mono=True, anchor="end"),
-            text(indent, 58, desc, 14, t["muted"]),
+            text(indent, 34, item["name"], 18, t["text"], weight=600),
+            text(w-24, 34, item["tech"], 13.5, t["muted"], mono=True, anchor="end"),
+            text(indent, 63, desc, 16, t["muted"]),
         ]
     else:
         indent = 30
-        lines = wrap(item["description"], w - indent, 12.5, max_lines=3)
-        require_fit(f"Project {item['name']} tech (narrow)", item["tech"], w - indent, 10, mono=True)
+        lines = wrap(item["description"], w - indent, 16, max_lines=3)
+        require_fit(f"Project {item['name']} tech (narrow)", item["tech"], w - indent, 13.5, mono=True)
         body = [
             mark(item["name"], 0, 15, 20 if narrow else 24, t),
-            text(indent, 31, item["name"], 15, t["text"], weight=600),
+            text(indent, 31, item["name"], 18, t["text"], weight=600),
         ]
-        y = 53
+        y = 57
         for ln in lines:
-            body.append(text(indent, y, ln, 12.5, t["muted"]))
-            y += 17.5
-        body.append(text(indent, y + 3, item["tech"], 10, t["faint"], mono=True))
-        h = y + 24
+            body.append(text(indent, y, ln, 16, t["muted"]))
+            y += 22
+        body.append(text(indent, y + 5, item["tech"], 13.5, t["muted"], mono=True))
+        h = y + 27
     body.append(hairline(h - 0.5, 0, w, t))
     body.append(arrow(w, 31 if narrow else 34, t))
     return svg(w, h, f"Project {item['name']}: {item['description']}", "".join(body), t)
@@ -435,21 +436,21 @@ def render_also(item: dict[str, Any], cw: float, side: str, narrow: bool, t: dic
         h = 42
         x = 40 if side == "left" else 30
         right = cw - 32 if side == "left" else cw
-        name_w = text_px(item["name"], 14, weight=500)
-        tech_w = text_px(item["tech"], 11, mono=True)
+        name_w = text_px(item["name"], 16, weight=500)
+        tech_w = text_px(item["tech"], 11.5, mono=True)
         if x + name_w + 20 + tech_w > right:
             raise FitError(f"Also-built {item['name']}: name and tech overlap.")
-        body = text(x, 26, item["name"], 14, t["text"], weight=500)
-        body += text(right-22, 26, item["tech"], 11, t["faint"], mono=True, anchor="end")
+        body = text(x, 26, item["name"], 16, t["text"], weight=500)
+        body += text(right-22, 26, item["tech"], 11.5, t["muted"], mono=True, anchor="end")
     else:
-        h = 50
+        h = 60
         x = 24
-        require_fit(f"Also-built {item['name']} (narrow)", item["name"], cw - x - 6, 12.5, weight=500)
-        require_fit(f"Also-built {item['name']} tech (narrow)", item["tech"], cw - x - 6, 11, mono=True)
-        body = text(x, 22, item["name"], 12.5, t["text"], weight=500)
-        body += text(x, 38, item["tech"], 11, t["muted"], mono=True)
+        require_fit(f"Also-built {item['name']} (narrow)", item["name"], cw - x - 6, 14.5, weight=500)
+        require_fit(f"Also-built {item['name']} tech (narrow)", item["tech"], cw - x - 6, 11.5, mono=True)
+        body = text(x, 22, item["name"], 14.5, t["text"], weight=500)
+        body += text(x, 44, item["tech"], 11.5, t["muted"], mono=True)
     body += mark(item["name"], x-(23 if narrow else 29), 10 if narrow else 12, 15 if narrow else 18, t)
-    body += arrow((cw-22 if side == "left" else cw) if narrow else right, 22 if narrow else 26, t)
+    body += arrow((cw-10 if side == "left" else cw) if narrow else right, 22 if narrow else 26, t)
     return svg(cw, h, f"{item['name']} ({item['tech']})", body, t)
 
 
@@ -457,14 +458,14 @@ def render_footer(item: dict[str, Any], cw: float, narrow: bool, t: dict[str, st
     if not narrow:
         h = 72
         value_x = 84
-        require_fit(f"Footer {item['label']}", item["label"], value_x - 12, 13.5, weight=500)
-        require_fit(f"Footer {item['label']} value", item["value"], cw - value_x - 12, 11, mono=True)
-        body = text(0, 42, item["label"], 13.5, t["text"], weight=500)
-        body += text(value_x, 42, item["value"], 11, t["muted"], mono=True)
+        require_fit(f"Footer {item['label']}", item["label"], value_x - 12, 15, weight=500)
+        require_fit(f"Footer {item['label']} value", item["value"], cw - value_x - 12, 12.5, mono=True)
+        body = text(0, 42, item["label"], 15, t["text"], weight=500)
+        body += text(value_x, 42, item["value"], 12.5, t["muted"], mono=True)
     else:
         h = 56
-        require_fit(f"Footer {item['label']} (narrow)", item["label"], cw - 8, 12.5, weight=500)
-        body = text(0, 34, item["label"], 12.5, t["text"], weight=500)
+        require_fit(f"Footer {item['label']} (narrow)", item["label"], cw - 8, 16, weight=500)
+        body = text(0, 34, item["label"], 16, t["text"], weight=500)
     body += hairline(0.5, 0, cw, t)
     return svg(cw, h, f"{item['label']}: {item['value']}", body, t)
 
@@ -481,7 +482,7 @@ SKILLS_LIGHT_SWAPS = (
 )
 
 
-def write_skills_light(src: Path, dst: Path) -> bool:
+def write_skills_light(src: Path, dst: Path, themes: dict) -> bool:
     if not src.exists():
         print(f"[warn] {src.name} not found; skipping light variant", file=sys.stderr)
         return False
@@ -490,6 +491,22 @@ def write_skills_light(src: Path, dst: Path) -> bool:
         if old not in content:
             print(f"[warn] skills.svg pattern not found, light variant may be incomplete: {old[:48]}", file=sys.stderr)
         content = content.replace(old, new)
+    # Preserve Stacktris animation and artwork. Fit the title to each README layout.
+    for scheme, source in (("dark", src.read_text(encoding="utf-8")), ("light", content)):
+        for layout, width in (("wide", 896), ("narrow", 420)):
+            board = source.replace('viewBox="0 0 920 580"', 'viewBox="40 0 840 580"')
+            board = board.replace('width="920" height="580" role=', 'width="840" height="580" role=')
+            board = re.sub(r'text\{font-family:[^;]+;font-weight:800;', f'text{{font-family:{SANS};font-weight:700;', board)
+            board = board.replace("stroke-width:3px", "stroke-width:1.6px").replace("letter-spacing:.4px", "letter-spacing:0")
+            board = board.replace('font-size="14.0"', 'font-size="15.5"')
+            size = 16 * 840 / width
+            board = board.replace("font-size:30px", f"font-size:{size}px").replace("letter-spacing:1px", f"letter-spacing:{1.6*840/width}px")
+            board = board.replace('y="52">STACK', 'y="43">STACK')
+            board = re.sub(r'<line x1="40" y1="74"[^>]*/>', hairline(74, 40, 880, themes[scheme]), board)
+            (dst.parent / f"profile-{layout}-{scheme}-stack.svg").write_text(board, encoding="utf-8")
+            still = re.sub(r' style="animation:[^"]+"', '', board)
+            still = re.sub(r'@media .*?</style>', '</style>', still, flags=re.S)
+            (dst.parent / f"profile-{layout}-{scheme}-stack-static.svg").write_text(still, encoding="utf-8")
     dst.write_text(content, encoding="utf-8")
     return True
 
@@ -564,12 +581,12 @@ def build_readme(p: dict[str, Any], merged: int, has_light_skills: bool) -> str:
 
     out += ["", "<br>", ""]
     out.append('<div align="center">')
-    out.append("  <picture>")
     if has_light_skills:
-        out.append(f'    <source media="(prefers-color-scheme: dark)" srcset="{esc(vis["skillsSvg"])}">')
-        out.append(f'    <source media="(prefers-color-scheme: light)" srcset="./{esc(vis["skillsLightSvg"])}">')
-    out.append(f'    <img src="{esc(vis["skillsSvg"])}" alt="{esc(vis["skillsAlt"])}" width="100%" loading="lazy" decoding="async">')
-    out.append("  </picture>")
+        out.append(picture("stack", vis["skillsAlt"], "100%", animated=True))
+    else:
+        out.append("  <picture>")
+        out.append(f'    <img src="{esc(vis["skillsSvg"])}" alt="{esc(vis["skillsAlt"])}" width="100%">')
+        out.append("  </picture>")
     out.append("  <br>")
     out.append(f'  <sub>Generated with <a href="{esc(vis["skillsCaptionUrl"])}">Stacktris</a></sub>')
     out.append("</div>")
@@ -642,7 +659,7 @@ def build(offline: bool) -> None:
         (ASSETS_DIR / name).write_text(content, encoding="utf-8")
 
     vis = p["existingVisuals"]
-    has_light = write_skills_light(ROOT / vis["skillsSvg"], ROOT / vis["skillsLightSvg"])
+    has_light = write_skills_light(ROOT / vis["skillsSvg"], ROOT / vis["skillsLightSvg"], p["themes"])
     README_PATH.write_text(build_readme(p, merged, has_light), encoding="utf-8")
     print(f"[ok] wrote {len(files)} slices{' + skills-light.svg' if has_light else ''} and README.md")
 
