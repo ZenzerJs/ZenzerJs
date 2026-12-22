@@ -1,0 +1,41 @@
+name: Refresh profile after a PR opens
+on:
+  push:
+    branches: [profile-pr-sensor]
+    paths: [.profile/pr-sensor.json]
+permissions:
+  contents: read
+jobs:
+  refresh:
+    if: github.repository == 'ZenzerJs/ZenzerJs'
+    concurrency:
+      group: profile-stats-publisher
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Check out profile main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Refresh verified public PR stats
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/build_profile.py --section prs --skip-unchanged
+      - name: Update the profile only if it changed
+        run: |
+          git add -- README.md assets profile-stats.json
+          if git diff --cached --quiet; then
+            echo "No PR stats changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: refresh public PR stats"
+          git push origin HEAD:refs/heads/main
