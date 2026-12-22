@@ -99,6 +99,34 @@ class ProfileTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             stats.search(lambda *a,**kw:dict(incomplete_results=True,total_count=0,items=[]),"is:merged")
 
+    def test_commit_search_validates_total_without_pagination(self):
+        item = {"sha": self.sha, "author": {"login": "ZenzerJs"}, "repository": {"private": False}}
+        def response(n, items):
+            def get(path, **kw):
+                self.assertEqual(path, "search/commits")
+                self.assertEqual(kw, {"q": "is:public author:ZenzerJs", "per_page": 1})
+                return {"incomplete_results": False, "total_count": n, "items": items}
+            return get
+        self.assertEqual(stats.authored_commit_count(response(1234, [item])), 1234)
+        self.assertEqual(stats.authored_commit_count(response(0, [])), 0)
+        for n, sample in [(3, []), (0, [item]), (False, []), (-1, []),
+                          (1, [{**item, "repository": {"private": True}}]),
+                          (1, [{**item, "author": {"login": "someone-else"}}])]:
+            with self.subTest(n=n, sample=sample), self.assertRaises(ValueError):
+                stats.authored_commit_count(response(n, sample))
+
+    def test_partial_commit_result_keeps_last_good_and_unknown_stays_unknown(self):
+        def get(path, **kw):
+            if path == "search/commits":
+                return {"incomplete_results": True, "total_count": 0, "items": []}
+            raise OSError("not in fixture")
+        def offline(*args, **kw): raise OSError("not in fixture")
+        old = copy.deepcopy(self.state)
+        old["authored_commits"] = 77
+        self.assertEqual(stats.refresh(old, get, offline)["authored_commits"], 77)
+        old.pop("authored_commits")
+        self.assertNotIn("authored_commits", stats.refresh(old, get, offline))
+
     def test_authored_issues_are_separate_from_prs(self):
         queries = []
         def get(path, **kw):

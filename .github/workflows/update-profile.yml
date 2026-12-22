@@ -4,6 +4,18 @@ on:
   schedule:
     - cron: "30 6 * * *"
   workflow_dispatch:
+    inputs:
+      section:
+        description: "Stats to refresh"
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - commits
+          - prs
+          - issues
+          - tests
   pull_request:
   push:
     branches:
@@ -37,14 +49,19 @@ jobs:
           git diff --exit-code -- assets README.md profile-stats.json
 
   build:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: profile-stats-publisher
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: read
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout current main
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -57,7 +74,12 @@ jobs:
       - name: Build sliced-SVG dossier and README
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python scripts/build_profile.py
+          SECTION: ${{ inputs.section || 'all' }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          args=(--section "$SECTION")
+          if [[ "$EVENT" != "push" ]]; then args+=(--skip-unchanged); fi
+          python scripts/build_profile.py "${args[@]}"
 
       - name: Commit and push updated assets
         run: |

@@ -66,6 +66,20 @@ def search(get, qualifiers, *, kind="pr", per_page=1, page=1):
     return result
 
 
+def authored_commit_count(get):
+    # Use the search total, not the capped number of retrievable results (1,000).
+    result = get("search/commits", q=f"is:public author:{OWNER}", per_page=1)
+    n = result["total_count"]
+    items = result["items"]
+    require(result.get("incomplete_results") is False and natural(n)
+            and isinstance(items, list) and len(items) == min(n, 1), "incomplete commit search")
+    if items:
+        first = items[0]
+        require(first["repository"]["private"] is False and SHAS.fullmatch(first["sha"])
+                and first["author"]["login"].lower() == OWNER.lower(), "unexpected commit sample")
+    return n
+
+
 def external(get):
     q = f"is:merged author:{OWNER} -user:{OWNER}"
     first = search(get, q, per_page=100)
@@ -216,7 +230,11 @@ def count_merges_in_repo(name, read):
     raise ValueError("merged PR collection larger than configured bounds")
 
 
-def refresh(previous, get=api, read_graph=graphql):
+SECTIONS = ("all", "commits", "prs", "issues", "tests")
+
+
+def refresh(previous, get=api, read_graph=graphql, *, section="all"):
+    require(section in SECTIONS, "unknown stats section")
     state = copy.deepcopy(previous)
 
     def update(target, key, fn):
@@ -225,18 +243,24 @@ def refresh(previous, get=api, read_graph=graphql):
         except (AttributeError, KeyError, TypeError, ValueError, OSError) as exc:
             print(f"[warn] {key}: keeping last verified value ({exc})", file=sys.stderr)
 
-    for key, q in {"authored_merged": f"author:{OWNER} is:merged", "authored_open": f"author:{OWNER} is:open"}.items():
-        update(state["prs"], key, lambda: search(get, q)["total_count"])
-    # Keep the issue pair together; one partial search cannot overwrite a good pair.
-    update(state, "issues", lambda: {
-        status: search(get, f"author:{OWNER} is:{status}", kind="issue")["total_count"]
-        for status in ("open", "closed")
-    })
-    update(state["prs"], "external", lambda: external(get))
-    update(state["prs"], "merged_by_tracked",
-           lambda: sum(count_merges_in_repo(n, read_graph) for n in SPECS))
-    for name in SPECS:
-        update(state["tests"], name, lambda: test_snapshot(get, name, state["tests"][name]))
+    if section in ("all", "commits"):
+        update(state, "authored_commits", lambda: authored_commit_count(get))
+    if section in ("all", "prs"):
+        for key, q in {"authored_merged": f"author:{OWNER} is:merged",
+                       "authored_open": f"author:{OWNER} is:open"}.items():
+            update(state["prs"], key, lambda: search(get, q)["total_count"])
+        update(state["prs"], "external", lambda: external(get))
+        update(state["prs"], "merged_by_tracked",
+               lambda: sum(count_merges_in_repo(n, read_graph) for n in SPECS))
+    if section in ("all", "issues"):
+        # Keep the issue pair together; a partial search cannot overwrite a good pair.
+        update(state, "issues", lambda: {
+            status: search(get, f"author:{OWNER} is:{status}", kind="issue")["total_count"]
+            for status in ("open", "closed")
+        })
+    if section in ("all", "tests"):
+        for name in SPECS:
+            update(state["tests"], name, lambda: test_snapshot(get, name, state["tests"][name]))
     return state
 
 
@@ -244,6 +268,6 @@ def counts(state):
     return {name: sum(record["suites"].values()) for name, record in state["tests"].items()}
 
 
-def read_state(path: Path, offline: bool):
+def read_state(path: Path, offline: bool, section="all"):
     state = json.loads(path.read_text())
-    return state if offline else refresh(state)
+    return state if offline else refresh(state, section=section)

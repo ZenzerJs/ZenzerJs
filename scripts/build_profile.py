@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from profile_stats import HEADER_REPOS, counts, read_state
+from profile_stats import HEADER_REPOS, SECTIONS, counts, read_state
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILE_PATH = ROOT / "profile.json"
@@ -608,6 +608,10 @@ def build_readme(p: dict[str, Any], merged: int, has_light_skills: bool) -> str:
     out.append(row(*footer_cells))
     state = p["liveStats"]
     prs = state["prs"]
+    commits = state.get("authored_commits")
+    commit_search = f"https://github.com/search?type=commits&q=is%3Apublic+author%3A{ident['username']}"
+    commits_line = (f"**Public commits authored:** [{commits:,}]({commit_search}) on indexed default branches."
+                    if commits is not None else "**Public commits authored:** not yet verified.")
     issues = state.get("issues")
     issue_search = f"https://github.com/issues?q=is%3Apublic+is%3Aissue+author%3A{ident['username']}+is%3A"
     issues_line = ("**Public issues authored:** "
@@ -616,7 +620,7 @@ def build_readme(p: dict[str, Any], merged: int, has_light_skills: bool) -> str:
                    if issues is not None else "**Public issues authored:** not yet verified.")
     out.extend(["", "<details><summary>Public GitHub stats and CI sources</summary>", "",
                 f"**Public PRs:** {merged} authored and merged · {prs['authored_open']} authored and open · "
-                "PR authorship is separate from merging someone else's PR.", "", issues_line, "",
+                "PR authorship is separate from merging someone else's PR.", "", issues_line, "", commits_line, "",
                 (f"**Merged by {ident['username']} in the five projects below:** {prs['merged_by_tracked']}."
                  if prs.get("merged_by_tracked") is not None else
                  "Maintainer merge count for these five projects: not yet verified."), "",
@@ -640,9 +644,12 @@ def build_readme(p: dict[str, Any], merged: int, has_light_skills: bool) -> str:
 # Build
 # ---------------------------------------------------------------------------
 
-def build(offline: bool) -> None:
+def build(offline: bool, section: str = "all", skip_unchanged: bool = False) -> None:
     p = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
-    state = read_state(STATS_PATH, offline)
+    state = read_state(STATS_PATH, offline, section)
+    if skip_unchanged and state == json.loads(STATS_PATH.read_text(encoding="utf-8")):
+        print("[ok] No stats changed; skipped rendering and snapshot writes.")
+        return
     prs = state["prs"]
     merged = prs["authored_merged"]
     totals = counts(state)
@@ -712,9 +719,13 @@ def build(offline: bool) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build the sliced-SVG GitHub profile.")
     parser.add_argument("--offline", action="store_true", help="Skip GitHub API calls; use the last verified snapshot.")
+    parser.add_argument("--section", choices=SECTIONS, default="all",
+                        help="Refresh only this section; keep the other verified snapshots.")
+    parser.add_argument("--skip-unchanged", action="store_true",
+                        help="Skip all rendering when the refreshed snapshot is unchanged.")
     args = parser.parse_args()
     try:
-        build(args.offline)
+        build(args.offline, args.section, args.skip_unchanged)
     except FitError as exc:
         print(f"[error] {exc}", file=sys.stderr)
         sys.exit(1)
