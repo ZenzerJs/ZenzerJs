@@ -4,19 +4,43 @@ on:
   schedule:
     - cron: "30 6 * * *"
   workflow_dispatch:
+  pull_request:
   push:
     branches:
       - main
     paths:
       - "profile.json"
       - "scripts/build_profile.py"
+      - "scripts/profile_stats.py"
+      - "tests/**"
+      - "profile-stats.json"
       - ".github/workflows/update-profile.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify offline generation and checked-in output
+        run: |
+          python -m unittest discover -s tests
+          python scripts/build_profile.py --offline
+          git diff --exit-code -- assets README.md profile-stats.json
+
   build:
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: write
+      pull-requests: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -27,6 +51,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Verify stats rules offline
+        run: python -m unittest discover -s tests
+
       - name: Build sliced-SVG dossier and README
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -34,12 +61,12 @@ jobs:
 
       - name: Commit and push updated assets
         run: |
-          if [ -z "$(git status --porcelain assets README.md)" ]; then
+          if [ -z "$(git status --porcelain assets README.md profile-stats.json)" ]; then
             echo "No dossier changes detected."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets README.md
+          git add assets README.md profile-stats.json
           git commit -m "chore: update generated profile dossier"
           git push

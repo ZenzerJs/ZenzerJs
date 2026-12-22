@@ -4,41 +4,9 @@
     "name": "Jayden Saha",
     "profileUrl": "https://github.com/ZenzerJs",
     "tagline": "I build tools, then try to break my own conclusions.",
-    "meta": ["CS Co-op @ WLU", "Open to Fall 2027", "{mergedPrs}+ Merged PRs"]
+    "meta": ["CS Co-op @ WLU", "Open to Fall 2027", "{mergedPrs} Merged PRs"]
   },
-  "stats": {
-    "mergedPrsFloor": 132
-  },
-  "openSource": {
-    "title": "Open-Source",
-    "subtitle": "{mergedPrs}+ merged pull requests. A few recent ones:",
-    "items": [
-      {
-        "id": "oss-01",
-        "repo": "UKGovernmentBEIS/inspect_ai",
-        "repoUrl": "https://github.com/UKGovernmentBEIS/inspect_ai",
-        "prNumber": 7290,
-        "prUrl": "https://github.com/UKGovernmentBEIS/inspect_ai/pull/7290",
-        "title": "Clamp hf_dataset limit to dataset length"
-      },
-      {
-        "id": "oss-02",
-        "repo": "UKGovernmentBEIS/inspect_ai",
-        "repoUrl": "https://github.com/UKGovernmentBEIS/inspect_ai",
-        "prNumber": 7241,
-        "prUrl": "https://github.com/UKGovernmentBEIS/inspect_ai/pull/7241",
-        "title": "Preserve GenerateConfig precedence on rescore"
-      },
-      {
-        "id": "oss-03",
-        "repo": "monkeytypegame/monkeytype",
-        "repoUrl": "https://github.com/monkeytypegame/monkeytype",
-        "prNumber": 8672,
-        "prUrl": "https://github.com/monkeytypegame/monkeytype/pull/8672",
-        "title": "Keep TestStats reactive across filter changes"
-      }
-    ]
-  },
+  "openSource": { "title": "Open-Source" },
   "projects": {
     "title": "Projects",
     "subtitle": "Shipped tools, evaluation harnesses, and research systems.",
@@ -48,14 +16,14 @@
         "name": "ResumeForge",
         "url": "https://resumeforge.studio/",
         "description": "Local-first AI resume workspace with deterministic ATS scoring, BYOK encryption, and in-browser Typst.",
-        "tech": "Next.js · Typst WASM · 1,146 tests"
+        "tech": "Next.js · Typst WASM · {tests} passes"
       },
       {
         "id": "project-02",
         "name": "Ai-Lab",
         "url": "https://zenzerjs.github.io/Ai-Lab/",
-        "description": "A/B harness benchmarking 5 agent architectures across 7 models and 34 multi-file tasks.",
-        "tech": "Python · SQLite · 475 tests"
+        "description": "A/B harness comparing agent architectures on multi-file coding tasks, with an auditable run ledger.",
+        "tech": "Python · SQLite · {tests} passes"
       },
       {
         "id": "project-03",
@@ -79,7 +47,7 @@
         { "id": "also-01-right", "name": "Omni-Architect", "url": "https://github.com/ZenzerJs/Omni-Architect", "tech": "LangGraph · DeepSeek-VL" }
       ],
       [
-        { "id": "also-02-left", "name": "Stacktris", "url": "https://github.com/ZenzerJs/Stacktris", "tech": "Python SVG CLI · 84 tests" },
+        { "id": "also-02-left", "name": "Stacktris", "url": "https://github.com/ZenzerJs/Stacktris", "tech": "SVG CLI · {tests} passes" },
         { "id": "also-02-right", "name": "WC26 Travel Mapper", "url": "https://github.com/ZenzerJs/wc26-travel-mapper", "tech": "Next.js · Mapbox" }
       ]
     ]

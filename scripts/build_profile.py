@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Zero-dependency sliced-SVG profile generator for ZenzerJs/ZenzerJs.
 
-Reads profile.json, optionally syncs the merged-PR count from the GitHub API
-(falling back to profile.json when offline or rate-limited), writes responsive
+Reads profile.json and a last-verified public GitHub snapshot, writes responsive
 dark/light SVG slices into ./assets/, derives a light-mode copy of skills.svg,
 and regenerates ./README.md.
 
@@ -11,23 +10,23 @@ rule only), hairline dividers at 12% opacity, no boxes, pills or icons.
 
 Usage:
     python scripts/build_profile.py            # live GitHub stats when reachable
-    python scripts/build_profile.py --offline  # profile.json defaults only
+    python scripts/build_profile.py --offline  # tracked snapshot only
 """
 from __future__ import annotations
 
 import argparse
 import html
 import json
-import os
 import re
 import sys
-import urllib.error
-import urllib.request
 from pathlib import Path
 from typing import Any
 
+from profile_stats import HEADER_REPOS, counts, read_state
+
 ROOT = Path(__file__).resolve().parent.parent
 PROFILE_PATH = ROOT / "profile.json"
+STATS_PATH = ROOT / "profile-stats.json"
 ASSETS_DIR = ROOT / "assets"
 README_PATH = ROOT / "README.md"
 
@@ -122,29 +121,6 @@ def wrap(text: str, max_px: float, size: float, max_lines: int, **kw: Any) -> li
                 lo = mid
         lines = _greedy(words, hi, size, **kw)
     return lines
-
-
-# ---------------------------------------------------------------------------
-# GitHub stats (graceful fallback)
-# ---------------------------------------------------------------------------
-
-def fetch_merged_prs(username: str, floor: int, offline: bool) -> tuple[int, str]:
-    if offline:
-        return floor, "offline"
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "ZenzerJs-profile-builder"}
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    url = f"https://api.github.com/search/issues?q=type:pr+author:{username}+is:merged&per_page=1"
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=6) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        count = data.get("total_count")
-        if isinstance(count, int):
-            return max(count, floor), "github-api"
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
-        print(f"[warn] GitHub API unavailable ({exc}); using floor {floor}", file=sys.stderr)
-    return floor, "fallback"
 
 
 # ---------------------------------------------------------------------------
@@ -293,9 +269,9 @@ def render_header(p: dict[str, Any], merged: int, w: int, narrow: bool, t: dict[
     body.append(wordmark.replace("<text ", f'<text textLength="{length}" lengthAdjust="spacingAndGlyphs" '))
     body.append(text(length+16, title_y-2, name_label, name_size, t["muted"],
                      mono=True, tracking=name_tracking))
-    body.append(text(w, title_y, "1,700+", 26 if narrow else 36, accent,
+    body.append(text(w, title_y, f'{p["testTotal"]:,}', 26 if narrow else 36, accent,
                      weight=650, anchor="end", tracking=-.8))
-    body.append(text(w, title_y+17 if narrow else title_y+22, "CI TESTS",
+    body.append(text(w, title_y+17 if narrow else title_y+22, "CI PASSES¹",
                      12 if narrow else 14, t["text"], mono=True, anchor="end", tracking=1.6))
     body.append(waveform(w, h, narrow, animated))
 
@@ -362,16 +338,26 @@ def mark(key, x, y, size, t):
     return f'<g transform="translate({x} {y}) scale({size/24})">{icons.get(key,"")}</g>'
 
 
+def fit_dynamic(label: str, max_px: float, size: float, **kw: Any) -> str:
+    """Ellipsize only the visual copy; full text remains in accessible labels."""
+    if text_px(label, size, **kw) <= max_px:
+        return label
+    while label and text_px(label.rstrip() + "…", size, **kw) > max_px:
+        label = label[:-1]
+    return label.rstrip() + "…"
+
+
 def render_oss_repo(item: dict[str, Any], cw: float, narrow: bool, t: dict[str, str]) -> str:
     owner, name = item["repo"].split("/", 1)
     if not narrow:
         h = 56
-        require_fit("OSS repo", item["repo"], cw - 24, 16)
+        owner = fit_dynamic(owner, (cw - 44) / 2, 16)
+        name = fit_dynamic(name, cw - 44 - text_px(owner + "/", 16), 16, weight=600)
         body = spans(40, 34, [(f"{owner}/", t["muted"], 400), (name, t["text"], 600)], 16)
     else:
         h = 92
-        require_fit("OSS owner (narrow)", f"{owner}/", cw - 12, 13)
-        require_fit("OSS name (narrow)", name, cw - 12, 16, weight=600)
+        owner = fit_dynamic(owner, cw - 43, 13)
+        name = fit_dynamic(name, cw - 38, 16, weight=600)
         body = text(30, 30, f"{owner}/", 13, t["muted"]) + text(30, 53, name, 16, t["text"], weight=600)
     body += hairline(h - 0.5, 0, cw, t)
     body += mark(item["repo"], 0, 25 if narrow else 16, 20 if narrow else 24, t)
@@ -383,12 +369,15 @@ def render_oss_pr(item: dict[str, Any], cw: float, narrow: bool, t: dict[str, st
     if not narrow:
         h = 56
         title_x = 72
-        require_fit("OSS PR title", item["title"], cw - title_x - 24, 16)
+        short = fit_dynamic(item["title"], cw - title_x - 24, 16)
         body = text(0, 34, num, 15, t["accent"], mono=True, weight=500)
-        body += text(title_x, 34, item["title"], 16, t["muted"])
+        body += text(title_x, 34, short, 16, t["muted"])
     else:
         h = 92
-        lines = wrap(item["title"], cw - 8, 14, max_lines=3)
+        words = [fit_dynamic(word, cw - 12, 14) for word in item["title"].split()]
+        lines = _greedy(words, cw - 12, 14)
+        if len(lines) > 3:
+            lines = lines[:2] + [fit_dynamic(lines[2] + "…", cw - 12, 14)]
         body = text(0, 30, num, 15, t["accent"], mono=True, weight=500)
         for i, ln in enumerate(lines):
             body += text(0, 46 + i * 18, ln, 14, t["muted"])
@@ -567,7 +556,7 @@ def build_readme(p: dict[str, Any], merged: int, has_light_skills: bool) -> str:
     out.append(row(link(
         ident["profileUrl"],
         f"GitHub profile of {ident['username']} ({ident['name']})",
-        picture("header", f"{ident['username']} · {ident['name']}. {ident['tagline']} {meta}. 1,700+ CI tests", "100%", eager=True, animated=True),
+        picture("header", f"{ident['username']} · {ident['name']}. {ident['tagline']} {meta}. {p['testTotal']:,} CI passes across four tracked projects", "100%", eager=True, animated=True),
     )))
 
     out.append(row(picture("oss-heading", f"{oss['title']}: {oss['subtitle'].replace('{mergedPrs}', str(merged))}", "100%")))
@@ -617,6 +606,26 @@ def build_readme(p: dict[str, Any], merged: int, has_light_skills: bool) -> str:
         footer_cells.append(link(item["url"], f"{item['label']}: {item['value']}",
                                  picture(item["id"], f"{item['label']}: {item['value']}", f"{fmt(ratio * 100)}%")))
     out.append(row(*footer_cells))
+    state = p["liveStats"]
+    prs = state["prs"]
+    out.extend(["", "<details><summary>Public GitHub stats and CI sources</summary>", "",
+                f"**Public PRs:** {merged} authored and merged · {prs['authored_open']} authored and open · "
+                "PR authorship is separate from merging someone else's PR.", "",
+                (f"**Merged by {ident['username']} in the five projects below:** {prs['merged_by_tracked']}."
+                 if prs.get("merged_by_tracked") is not None else
+                 "Maintainer merge count for these five projects: not yet verified."), "",
+                "¹ Header: passed suite executions across ResumeForge, Ai-Lab, portfolio, and Stacktris. "
+                "Repeated matrix runs count once. Each row retains its last verified default-branch push; "
+                "the tested revision may lag the current branch. Ripple is listed separately.", "",
+                "| Project | Passed | Tested revision | Workflow run (UTC) |",
+                "| --- | ---: | --- | --- |"])
+    for name in (*HEADER_REPOS, "Ripple"):
+        record = state["tests"][name]
+        url = "https://github.com/" + ident["username"] + "/" + name
+        out.append(f"| {name} | {sum(record['suites'].values()):,} | "
+                   f"[{record['sha'][:7]}]({url}/commit/{record['sha']}) | "
+                   f"[{record['date'][:10]}]({url}/actions/runs/{record['run']}/attempts/{record['attempt']}) |")
+    out.extend(["", "</details>"])
     out.append("")
     return "\n".join(out)
 
@@ -627,8 +636,24 @@ def build_readme(p: dict[str, Any], merged: int, has_light_skills: bool) -> str:
 
 def build(offline: bool) -> None:
     p = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
-    merged, source = fetch_merged_prs(p["identity"]["username"], int(p["stats"]["mergedPrsFloor"]), offline)
-    print(f"[info] merged PRs = {merged} (source: {source})")
+    state = read_state(STATS_PATH, offline)
+    prs = state["prs"]
+    merged = prs["authored_merged"]
+    totals = counts(state)
+    p["testTotal"] = sum(totals[n] for n in HEADER_REPOS)
+    p["liveStats"] = state
+    for item in p["projects"]["items"] + [v for pair in p["projects"]["also"] for v in pair]:
+        if item["name"] in totals:
+            item["tech"] = item["tech"].replace("{tests}", f"{totals[item['name']]:,}")
+    ext = prs["external"]
+    p["openSource"]["subtitle"] = f"{ext['total']} upstream PRs merged. Most recent:"
+    p["openSource"]["items"] = [
+        {"id": f"oss-{i:02}", "repo": row["repo"], "repoUrl": "https://github.com/" + row["repo"],
+         "prNumber": row["number"], "prUrl": f"https://github.com/{row['repo']}/pull/{row['number']}",
+         "title": " ".join(row["title"].split())}
+        for i, row in enumerate(ext["recent"], 1)
+    ]
+    print(f"[info] public authored merged PRs = {merged}; tracked test passes = {p['testTotal']:,}")
 
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     for stale in ASSETS_DIR.glob("profile-*.svg"):
@@ -673,12 +698,14 @@ def build(offline: bool) -> None:
     vis = p["existingVisuals"]
     has_light = write_skills_light(ROOT / vis["skillsSvg"], ROOT / vis["skillsLightSvg"], p["themes"])
     README_PATH.write_text(build_readme(p, merged, has_light), encoding="utf-8")
+    if not offline:
+        STATS_PATH.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"[ok] wrote {len(files)} slices{' + skills-light.svg' if has_light else ''} and README.md")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build the sliced-SVG GitHub profile.")
-    parser.add_argument("--offline", action="store_true", help="Skip GitHub API calls; use profile.json defaults.")
+    parser.add_argument("--offline", action="store_true", help="Skip GitHub API calls; use the last verified snapshot.")
     args = parser.parse_args()
     try:
         build(args.offline)
