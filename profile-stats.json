@@ -1,0 +1,93 @@
+{
+  "authored_commits": 1178,
+  "issues": {
+    "closed": 0,
+    "open": 2
+  },
+  "prs": {
+    "authored_merged": 167,
+    "authored_open": 13,
+    "external": {
+      "recent": [
+        {
+          "merged_at": "2026-12-19T22:41:05Z",
+          "number": 7478,
+          "repo": "UKGovernmentBEIS/inspect_ai",
+          "title": "docs: list Inspect Tinker in the extensions directory"
+        },
+        {
+          "merged_at": "2026-12-14T23:12:41Z",
+          "number": 7290,
+          "repo": "UKGovernmentBEIS/inspect_ai",
+          "title": "fix(dataset): clamp limit to dataset length in hf_dataset"
+        },
+        {
+          "merged_at": "2026-12-13T01:24:46Z",
+          "number": 7241,
+          "repo": "UKGovernmentBEIS/inspect_ai",
+          "title": "fix(score): preserve GenerateConfig precedence when rescoring with evaluated model"
+        }
+      ],
+      "total": 4
+    },
+    "merged_by_tracked": null
+  },
+  "tests": {
+    "Ai-Lab": {
+      "attempt": 1,
+      "date": "2026-12-22T21:21:07Z",
+      "run": 51172966249,
+      "run_number": 344,
+      "sha": "eca560e0645b9cbe95238c6de93f8dbf34875633",
+      "suites": {
+        "dashboard": 72,
+        "integration": 29,
+        "snapshot": 12,
+        "unit": 551
+      }
+    },
+    "ResumeForge": {
+      "attempt": 1,
+      "date": "2026-12-22T21:39:13Z",
+      "run": 51176676832,
+      "run_number": 241,
+      "sha": "98b7d7012e78958d5063f3d7f04a2b8263d25e58",
+      "suites": {
+        "playwright": 10,
+        "postgres": 16,
+        "unit": 1353
+      }
+    },
+    "Ripple": {
+      "attempt": 1,
+      "date": "2026-11-07T04:35:00Z",
+      "run": 42339084735,
+      "run_number": 24,
+      "sha": "dd631b8b28acf94cf5b9342f7323f6021970b2e3",
+      "suites": {
+        "frontend": 9,
+        "pytest": 39
+      }
+    },
+    "Stacktris": {
+      "attempt": 1,
+      "date": "2026-11-13T21:37:02Z",
+      "run": 43512280185,
+      "run_number": 17,
+      "sha": "490ec98c59983776bdf9860ab0f2a43e270508d9",
+      "suites": {
+        "pytest": 84
+      }
+    },
+    "portfolio": {
+      "attempt": 1,
+      "date": "2026-12-22T17:59:11Z",
+      "run": 51129907585,
+      "run_number": 56,
+      "sha": "37b582289e62f685b6bd87c09a27791b4dfed089",
+      "suites": {
+        "vitest": 92
+      }
+    }
+  }
+}
