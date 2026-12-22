@@ -1,7 +1,11 @@
 {
+  "issues": {
+    "closed": 0,
+    "open": 2
+  },
   "prs": {
     "authored_merged": 162,
-    "authored_open": 16,
+    "authored_open": 17,
     "external": {
       "recent": [
         {

@@ -608,9 +608,15 @@ def build_readme(p: dict[str, Any], merged: int, has_light_skills: bool) -> str:
     out.append(row(*footer_cells))
     state = p["liveStats"]
     prs = state["prs"]
+    issues = state.get("issues")
+    issue_search = f"https://github.com/issues?q=is%3Apublic+is%3Aissue+author%3A{ident['username']}+is%3A"
+    issues_line = ("**Public issues authored:** "
+                   f"[{issues['open']} open]({issue_search}open) · "
+                   f"[{issues['closed']} closed]({issue_search}closed)."
+                   if issues is not None else "**Public issues authored:** not yet verified.")
     out.extend(["", "<details><summary>Public GitHub stats and CI sources</summary>", "",
                 f"**Public PRs:** {merged} authored and merged · {prs['authored_open']} authored and open · "
-                "PR authorship is separate from merging someone else's PR.", "",
+                "PR authorship is separate from merging someone else's PR.", "", issues_line, "",
                 (f"**Merged by {ident['username']} in the five projects below:** {prs['merged_by_tracked']}."
                  if prs.get("merged_by_tracked") is not None else
                  "Maintainer merge count for these five projects: not yet verified."), "",

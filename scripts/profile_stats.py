@@ -58,10 +58,11 @@ def natural(n):
     return type(n) is int and n >= 0
 
 
-def search(get, qualifiers, *, per_page=1, page=1):
-    result = get("search/issues", q="is:public is:pr " + qualifiers, per_page=per_page, page=page)
+def search(get, qualifiers, *, kind="pr", per_page=1, page=1):
+    require(kind in ("pr", "issue"), "invalid search kind")
+    result = get("search/issues", q=f"is:public is:{kind} " + qualifiers, per_page=per_page, page=page)
     require(result.get("incomplete_results") is False and natural(result.get("total_count"))
-            and isinstance(result.get("items"), list), "incomplete PR search")
+            and isinstance(result.get("items"), list), "incomplete GitHub search")
     return result
 
 
@@ -226,6 +227,11 @@ def refresh(previous, get=api, read_graph=graphql):
 
     for key, q in {"authored_merged": f"author:{OWNER} is:merged", "authored_open": f"author:{OWNER} is:open"}.items():
         update(state["prs"], key, lambda: search(get, q)["total_count"])
+    # Keep the issue pair together; one partial search cannot overwrite a good pair.
+    update(state, "issues", lambda: {
+        status: search(get, f"author:{OWNER} is:{status}", kind="issue")["total_count"]
+        for status in ("open", "closed")
+    })
     update(state["prs"], "external", lambda: external(get))
     update(state["prs"], "merged_by_tracked",
            lambda: sum(count_merges_in_repo(n, read_graph) for n in SPECS))

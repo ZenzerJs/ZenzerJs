@@ -99,6 +99,37 @@ class ProfileTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             stats.search(lambda *a,**kw:dict(incomplete_results=True,total_count=0,items=[]),"is:merged")
 
+    def test_authored_issues_are_separate_from_prs(self):
+        queries = []
+        def get(path, **kw):
+            q = kw.get("q", "")
+            if path != "search/issues" or "is:issue" not in q:
+                raise OSError("not in fixture")
+            queries.append(q)
+            return dict(items=[], total_count=7 if "is:open" in q else 0, incomplete_results=False)
+        def unavailable(*a, **kw): raise OSError("not in fixture")
+        older = copy.deepcopy(self.state)
+        older.pop("issues", None)
+        updated = stats.refresh(older, get, unavailable)
+        self.assertEqual(queries, [f"is:public is:issue author:ZenzerJs is:{status}"
+                                   for status in ("open", "closed")])
+        self.assertEqual(updated["issues"], {"open": 7, "closed": 0})
+        self.assertEqual(updated["prs"], older["prs"])
+        self.assertNotIn("issues", older)
+
+    def test_incomplete_issue_search_preserves_pair_or_unmeasured(self):
+        def get(path, **kw):
+            q = kw.get("q", "")
+            if path != "search/issues" or "is:issue" not in q:
+                raise OSError("not in fixture")
+            return dict(items=[], total_count=55, incomplete_results="is:closed" in q)
+        def unavailable(*a, **kw): raise OSError("not in fixture")
+        known = copy.deepcopy(self.state)
+        known["issues"] = {"open": 3, "closed": 4}
+        self.assertEqual(stats.refresh(known, get, unavailable)["issues"], known["issues"])
+        known.pop("issues")
+        self.assertNotIn("issues", stats.refresh(known, get, unavailable))
+
     def test_external_prs_exclude_forks_sort_by_merge_not_last_update(self):
         def issue(name, num, day):
             return {"repository_url":"https://api.github.com/repos/"+name, "number":num,"user":{"login":"ZenzerJs"},
