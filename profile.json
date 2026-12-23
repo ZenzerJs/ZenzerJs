@@ -15,6 +15,7 @@
         "id": "project-01",
         "name": "ResumeForge",
         "url": "https://resumeforge.studio/",
+        "sourceUrl": "https://github.com/ZenzerJs/ResumeForge",
         "description": "Local-first AI resume workspace with deterministic ATS scoring, BYOK encryption, and in-browser Typst.",
         "tech": "Next.js · Typst WASM · {tests} passes"
       },
@@ -22,6 +23,7 @@
         "id": "project-02",
         "name": "Ai-Lab",
         "url": "https://zenzerjs.github.io/Ai-Lab/",
+        "sourceUrl": "https://github.com/ZenzerJs/Ai-Lab",
         "description": "A/B harness comparing agent architectures on multi-file coding tasks, with an auditable run ledger.",
         "tech": "Python · SQLite · {tests} passes"
       },
@@ -29,14 +31,16 @@
         "id": "project-03",
         "name": "Ripple",
         "url": "https://zenzerjs.github.io/Ripple/",
+        "sourceUrl": "https://github.com/ZenzerJs/Ripple",
         "description": "Offline portfolio replay comparing variance forecasters, with a tamper-evident SHA-256 ledger.",
         "tech": "Python · scikit-learn · Next.js"
       },
       {
         "id": "project-04",
-        "name": "Shan Transversal (Rank 9)",
-        "url": "https://github.com/ZenzerJs/shan-transversal-r9",
-        "description": "Lean 4 proof of the sharp transversal bound for linear intersecting 9-uniform hypergraphs.",
+        "name": "Open Math Lab",
+        "url": "https://github.com/ZenzerJs/math",
+        "sourceUrl": "https://github.com/ZenzerJs/math",
+        "description": "AI-assisted combinatorics proofs: Shan and Caro–Yuster, with Lean 4 verification.",
         "tech": "Lean 4 · Combinatorics"
       }
     ],

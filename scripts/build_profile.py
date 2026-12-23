@@ -329,7 +329,7 @@ def mark(key, x, y, size, t):
         "ResumeForge": '<g transform="scale(.75)" fill="none"><rect x=".5" y=".5" width="31" height="31" rx="8" fill="#1c1715" stroke="#75523d"/><defs><linearGradient id="rf-copper-clip" x1="8" y1="4" x2="24" y2="26" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#f7bd3f"></stop><stop offset="100%" stop-color="#d79c74"></stop></linearGradient></defs><rect x="10.5" y="8.5" width="13.5" height="17.5" rx="1.8" fill="#d79c74" fill-opacity="0.22"></rect><rect x="8" y="6.5" width="14" height="18" rx="1.8" fill="#f3ece2"></rect><rect x="11" y="13.5" width="8" height="1.4" rx="0.7" fill="#2b2320" fill-opacity="0.82"></rect><rect x="11" y="16.8" width="6.2" height="1.2" rx="0.6" fill="#2b2320" fill-opacity="0.45"></rect><rect x="11" y="19.8" width="7.4" height="1.2" rx="0.6" fill="#2b2320" fill-opacity="0.45"></rect><path d="M11.6 10.2V6.3C11.6 5.03 12.63 4 13.9 4C15.17 4 16.2 5.03 16.2 6.3V10.6C16.2 11.43 15.53 12.1 14.7 12.1C13.87 12.1 13.2 11.43 13.2 10.6V7.1" stroke="url(#rf-copper-clip)" stroke-width="1.9" stroke-linecap="round"></path></g>',
         "Ai-Lab": f'<path d="M8 2H16M10 3V9L3 19Q2 22 5 22H19Q22 22 21 19L14 9V3" stroke="{purple}" stroke-width="2" fill="none"/><path fill="{purple}" d="M6 19L9 14Q12 17 15 14L18 19Z"/><circle cx="18" cy="8" r="1.6" fill="{purple}"/>',
         "Ripple": f'<g stroke="{blue}" stroke-width="2" fill="none"><ellipse cx="12" cy="15" rx="10.8" ry="6"/><ellipse cx="12" cy="14" rx="6" ry="3"/></g><path d="M12 1Q5 10 12 10Q19 10 12 1" fill="{blue}"/>',
-        "Shan Transversal (Rank 9)": f'<g fill="none" stroke="{green}" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3L3 19H21ZM12 9L7 20M12 9L17 20"/><circle cx="12" cy="12.5" r="2" fill="{green}"/></g>',
+        "Open Math Lab": f'<g fill="none" stroke="{green}" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3L3 19H21ZM12 9L7 20M12 9L17 20"/><circle cx="12" cy="12.5" r="2" fill="{green}"/></g>',
         "Arcane-Hand-Casting": f'<path fill="{purple}" d="M11 0Q12 11 22 12Q12 13 11 24Q10 13 0 12Q10 11 11 0M20 0L21 3L24 4L21 5L20 8L19 5L16 4L19 3Z"/>',
         "Omni-Architect": f'<path stroke="{blue}" stroke-width="2" fill="none" d="M12 2L22 7V17L12 22L2 17V7ZM2 7L12 12L22 7M12 12V22"/>',
         "Stacktris": f'<path fill="{green}" d="M1 5H8V12H1ZM9 5H16V12H9ZM17 5H24V12H17ZM9 13H16V20H9Z"/>',
@@ -569,6 +569,11 @@ def build_readme(p: dict[str, Any], merged: int, has_light_skills: bool) -> str:
         ))
 
     out.append(row(picture("projects-heading", f"{proj['title']}: {proj['subtitle']}", "100%")))
+    # Keep repository links available as native text, even when project cards open live demos.
+    source_links = [link(item["sourceUrl"], f"Source code for {item['name']}", esc(item["name"]))
+                    for item in proj["items"] if item.get("sourceUrl")]
+    if source_links:
+        out.append('<p align="center"><strong>Source code:</strong> ' + " · ".join(source_links) + "</p>")
     for item in proj["items"]:
         out.append(row(link(item["url"], f"Project {item['name']}",
                             picture(item["id"], f"{item['name']}: {item['description']} ({item['tech']})", "100%"))))
