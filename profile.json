@@ -34,10 +34,10 @@
       },
       {
         "id": "project-04",
-        "name": "Stock Analyst Agent",
-        "url": "https://stock-analyst-agent-ashen.vercel.app/",
-        "description": "Research agent turning SEC 10-K/10-Q filings into claim-attributed equity reports.",
-        "tech": "FastAPI · LangGraph · React"
+        "name": "Shan Transversal (Rank 9)",
+        "url": "https://github.com/ZenzerJs/shan-transversal-r9",
+        "description": "Lean 4 proof of the sharp transversal bound for linear intersecting 9-uniform hypergraphs.",
+        "tech": "Lean 4 · Combinatorics"
       }
     ],
     "alsoTitle": "Also built",
