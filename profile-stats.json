@@ -1,12 +1,12 @@
 {
-  "authored_commits": 1187,
+  "authored_commits": 1194,
   "issues": {
     "closed": 0,
     "open": 2
   },
   "prs": {
-    "authored_merged": 172,
-    "authored_open": 17,
+    "authored_merged": 177,
+    "authored_open": 12,
     "external": {
       "recent": [
         {
@@ -30,7 +30,7 @@
       ],
       "total": 4
     },
-    "merged_by_tracked": 183
+    "merged_by_tracked": 188
   },
   "tests": {
     "Ai-Lab": {
