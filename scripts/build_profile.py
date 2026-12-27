@@ -549,24 +549,25 @@ def build_readme(p: dict[str, Any], merged: int, has_light_skills: bool) -> str:
     ident = p["identity"]
     oss = p["openSource"]
     proj = p["projects"]
+    portfolio = p["portfolio"]
     vis = p["existingVisuals"]
     meta = " · ".join(m.replace("{mergedPrs}", str(merged)) for m in ident["meta"])
     out: list[str] = []
 
     out.append(row(link(
-        ident["profileUrl"],
-        f"GitHub profile of {ident['username']} ({ident['name']})",
+        portfolio["url"],
+        f"Engineering portfolio of {ident['name']}",
         picture("header", f"{ident['username']} · {ident['name']}. {ident['tagline']} {meta}. {p['testTotal']:,} CI passes across four tracked projects", "100%", eager=True, animated=True),
     )))
 
-    out.append(row(picture("oss-heading", f"{oss['title']}: {oss['subtitle'].replace('{mergedPrs}', str(merged))}", "100%")))
-    for item in oss["items"]:
-        out.append(row(
-            link(item["repoUrl"], f"Repository {item['repo']}",
-                 picture(f"{item['id']}-repo", f"Repository {item['repo']}", "50%")),
-            link(item["prUrl"], f"Pull request {item['repo']} #{item['prNumber']}",
-                 picture(f"{item['id']}-pr", f"Pull request #{item['prNumber']}: {item['title']}", "50%")),
-        ))
+    out.append('<p align="center"><strong>' +
+               link(portfolio["url"], portfolio["title"], esc(portfolio["title"]) + ' ↗') +
+               '</strong><br>' + esc(portfolio["description"]) + '</p>')
+    out.append(row(link(portfolio["url"], portfolio["title"],
+                        f'<img src="{esc(portfolio["imageUrl"])}" alt="{esc(portfolio["imageAlt"])}" width="640" loading="lazy">')))
+    out.append('<p align="center">' +
+               link(portfolio["workUrl"], "Selected work", "Selected work") + ' · ' +
+               link(portfolio["resumeUrl"], "Résumé", "Résumé") + '</p>')
 
     out.append(row(picture("projects-heading", f"{proj['title']}: {proj['subtitle']}", "100%")))
     # Keep repository links available as native text, even when project cards open live demos.
@@ -577,6 +578,15 @@ def build_readme(p: dict[str, Any], merged: int, has_light_skills: bool) -> str:
     for item in proj["items"]:
         out.append(row(link(item["url"], f"Project {item['name']}",
                             picture(item["id"], f"{item['name']}: {item['description']} ({item['tech']})", "100%"))))
+
+    out.append(row(picture("oss-heading", f"{oss['title']}: {oss['subtitle'].replace('{mergedPrs}', str(merged))}", "100%")))
+    for item in oss["items"]:
+        out.append(row(
+            link(item["repoUrl"], f"Repository {item['repo']}",
+                 picture(f"{item['id']}-repo", f"Repository {item['repo']}", "50%")),
+            link(item["prUrl"], f"Pull request {item['repo']} #{item['prNumber']}",
+                 picture(f"{item['id']}-pr", f"Pull request #{item['prNumber']}: {item['title']}", "50%")),
+        ))
 
     out.append(row(picture("also-heading", proj["alsoTitle"], "100%")))
     for left, right in proj["also"]:

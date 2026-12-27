@@ -15,6 +15,18 @@ class SelectedSections(unittest.TestCase):
     def setUp(self):
         self.snapshot = json.loads((ROOT / "profile-stats.json").read_text())
 
+    def test_portfolio_is_first_and_projects_precede_upstream(self):
+        profile = json.loads((ROOT / "profile.json").read_text())
+        with patch.object(renderer, "README_PATH") as readme:
+            renderer.build(offline=True)
+            generated = readme.write_text.call_args.args[0]
+        portfolio = profile["portfolio"]
+        self.assertIn(f'<a href="{portfolio["url"]}"', generated.splitlines()[0])
+        self.assertLess(generated.index(portfolio["imageUrl"]), generated.index("projects-heading"))
+        self.assertLess(generated.index("projects-heading"), generated.index("oss-heading"))
+        self.assertIn(portfolio["resumeUrl"], generated)
+        self.assertIn(portfolio["workUrl"], generated)
+
     def test_only_selected_section_can_access_network_or_change(self):
         for section in ("commits", "prs", "issues", "tests"):
             calls = []
