@@ -7,9 +7,7 @@
     "meta": ["CS Co-op @ WLU", "Open to Fall 2027", "{mergedPrs} Merged PRs"]
   },
   "portfolio": {
-    "title": "Explore my engineering portfolio",
     "url": "https://jaydens-dev-portfolio.vercel.app/",
-    "description": "Interactive demos, engineering case studies, and the evidence behind my work.",
     "workUrl": "https://jaydens-dev-portfolio.vercel.app/#work",
     "resumeUrl": "https://jaydens-dev-portfolio.vercel.app/resume.pdf"
   },

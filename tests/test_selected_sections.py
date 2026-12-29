@@ -1,5 +1,6 @@
 import copy
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -22,9 +23,19 @@ class SelectedSections(unittest.TestCase):
             generated = readme.write_text.call_args.args[0]
         portfolio = profile["portfolio"]
         self.assertIn(f'<a href="{portfolio["url"]}"', generated.splitlines()[0])
-        self.assertLess(generated.index(portfolio["title"]), generated.index("projects-heading"))
+        self.assertLess(generated.index("nav-portfolio"), generated.index("projects-heading"))
         self.assertNotIn("public/winter/share.jpg", generated)
-        self.assertEqual(generated[:generated.index("projects-heading")].count("<img "), 1)
+        # Only the header and three small, independently clickable navigation slices precede projects.
+        self.assertEqual(generated[:generated.index("projects-heading")].count("<img "), 4)
+        self.assertNotIn('<p align="center">', generated)
+        lines = generated.splitlines()
+        for key, field, _, _ in renderer.PORTFOLIO_NAV:
+            self.assertIn(f'<a href="{portfolio[field]}"', next(line for line in lines if f"nav-{key}." in line))
+        for item in profile["projects"]["items"]:
+            card = next(line for line in lines if f"{item['id']}-code." in line)
+            targets = {item["url"], item["sourceUrl"]}
+            self.assertEqual(set(re.findall(r'<a href="([^"]+)"', card)), targets)
+            self.assertEqual(card.count("<a "), len(targets))
         self.assertLess(generated.index("projects-heading"), generated.index("oss-heading"))
         self.assertIn(portfolio["resumeUrl"], generated)
         self.assertIn(portfolio["workUrl"], generated)
