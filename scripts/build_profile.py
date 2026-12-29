@@ -563,8 +563,6 @@ def build_readme(p: dict[str, Any], merged: int, has_light_skills: bool) -> str:
     out.append('<p align="center"><strong>' +
                link(portfolio["url"], portfolio["title"], esc(portfolio["title"]) + ' ↗') +
                '</strong><br>' + esc(portfolio["description"]) + '</p>')
-    out.append(row(link(portfolio["url"], portfolio["title"],
-                        f'<img src="{esc(portfolio["imageUrl"])}" alt="{esc(portfolio["imageAlt"])}" width="640" loading="lazy">')))
     out.append('<p align="center">' +
                link(portfolio["workUrl"], "Selected work", "Selected work") + ' · ' +
                link(portfolio["resumeUrl"], "Résumé", "Résumé") + '</p>')

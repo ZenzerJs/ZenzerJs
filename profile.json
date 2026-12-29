@@ -9,8 +9,6 @@
   "portfolio": {
     "title": "Explore my engineering portfolio",
     "url": "https://jaydens-dev-portfolio.vercel.app/",
-    "imageUrl": "https://raw.githubusercontent.com/ZenzerJs/portfolio/4da1345ec4cc7e6b2a29ab08265041a96a95e13a/public/winter/share.jpg",
-    "imageAlt": "Illustrated winter cabin beneath the northern lights",
     "description": "Interactive demos, engineering case studies, and the evidence behind my work.",
     "workUrl": "https://jaydens-dev-portfolio.vercel.app/#work",
     "resumeUrl": "https://jaydens-dev-portfolio.vercel.app/resume.pdf"

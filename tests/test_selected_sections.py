@@ -22,7 +22,9 @@ class SelectedSections(unittest.TestCase):
             generated = readme.write_text.call_args.args[0]
         portfolio = profile["portfolio"]
         self.assertIn(f'<a href="{portfolio["url"]}"', generated.splitlines()[0])
-        self.assertLess(generated.index(portfolio["imageUrl"]), generated.index("projects-heading"))
+        self.assertLess(generated.index(portfolio["title"]), generated.index("projects-heading"))
+        self.assertNotIn("public/winter/share.jpg", generated)
+        self.assertEqual(generated[:generated.index("projects-heading")].count("<img "), 1)
         self.assertLess(generated.index("projects-heading"), generated.index("oss-heading"))
         self.assertIn(portfolio["resumeUrl"], generated)
         self.assertIn(portfolio["workUrl"], generated)
