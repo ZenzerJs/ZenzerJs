@@ -5,7 +5,7 @@
     "open": 1
   },
   "prs": {
-    "authored_merged": 200,
+    "authored_merged": 201,
     "authored_open": 17,
     "external": {
       "recent": [
@@ -30,7 +30,7 @@
       ],
       "total": 4
     },
-    "merged_by_tracked": 207
+    "merged_by_tracked": 208
   },
   "tests": {
     "Ai-Lab": {
