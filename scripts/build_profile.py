@@ -40,6 +40,13 @@ HAIRLINE_OPACITY = 0.12
 # Footer column ratios. Wide and narrow cells share these ratios so the
 # percentage widths in README.md keep every cell at an identical height.
 FOOTER_RATIOS = (0.40, 0.25, 0.35)
+PORTFOLIO_NAV = (
+    # key, profile URL field, visible label, share of the full navigation row
+    ("portfolio", "url", "Engineering portfolio", 53),
+    ("work", "workUrl", "Selected work", 27),
+    ("resume", "resumeUrl", "Résumé", 20),
+)
+PROJECT_CODE_PERCENT = 9
 
 
 class FitError(Exception):
@@ -295,11 +302,30 @@ def render_header(p: dict[str, Any], merged: int, w: int, narrow: bool, t: dict[
     return svg(w, h, title, "".join(body), t, HEADER_MOTION if animated else "")
 
 
-def render_section(title: str, subtitle: str, w: int, narrow: bool, t: dict[str, str]) -> str:
+def render_nav(key: str, label: str, w: float, narrow: bool, t: dict[str, str]) -> str:
+    """Each slice is a real outer HTML link; GitHub does not follow links inside SVG images."""
+    primary = key == "portfolio"
+    visible = "Portfolio" if narrow and primary else label
+    size = 16 if primary else 14
+    ink = t["text"] if primary else t["muted"]
+    size_label = require_fit("Portfolio navigation", visible, w - 17, size, weight=600 if primary else 500)
+    h, y = (44, 27) if narrow else (48, 29)
+    if primary:
+        body = text(0, y, f"{size_label} ↗", size, ink, weight=600)
+    else:
+        body = text(w - 17, y, size_label, size, ink, weight=500, anchor="end")
+        body += arrow(w, y, t)
+    return svg(w, h, label, body + hairline(h - .5, 0, w, t), t)
+
+
+def render_section(title: str, subtitle: str, w: int, narrow: bool, t: dict[str, str], *, compact: bool = False) -> str:
     if not narrow:
         h, ty, sy, tsize, ssize = 110, 58, 88, 16, 16
     else:
         h, ty, sy, tsize, ssize = 98, 46, 76, 16, 15
+    if compact:
+        # The portfolio navigation immediately above already provides separation.
+        h, ty, sy = (72, 28, 55) if narrow else (78, 32, 59)
     tracking = 1.8 if not narrow else 1.5
     body = [
         text(0, ty, title.upper(), tsize, t["text"], weight=700, tracking=tracking),
@@ -386,24 +412,25 @@ def render_oss_pr(item: dict[str, Any], cw: float, narrow: bool, t: dict[str, st
     return svg(cw, h, f"Pull request {item['repo']} {num}: {item['title']}", body, t)
 
 
-def render_project(item: dict[str, Any], index: int, w: int, narrow: bool, t: dict[str, str]) -> str:
-    idx = f"{index:02d}"
+def render_project(item: dict[str, Any], row_w: int, narrow: bool, t: dict[str, str]) -> tuple[str, str | None]:
+    code_w = row_w * PROJECT_CODE_PERCENT / 100 if item.get("sourceUrl") else 0
+    w = row_w - code_w
     if not narrow:
         h, indent = 88, 40
         name_w = text_px(item["name"], 18, weight=600)
         tech_w = text_px(item["tech"], 13.5, mono=True)
-        if indent + name_w + 32 + tech_w > w:
+        if indent + name_w + 48 + tech_w > w:
             raise FitError(f"Project {item['name']}: name and tech overlap.")
-        desc = require_fit(f"Project {item['name']} description", item["description"], w - indent, 16)
+        desc = require_fit(f"Project {item['name']} description", item["description"], w - indent - 8, 15)
         body = [
             mark(item["name"], 0, 15, 20 if narrow else 24, t),
             text(indent, 34, item["name"], 18, t["text"], weight=600),
-            text(w-24, 34, item["tech"], 13.5, t["muted"], mono=True, anchor="end"),
-            text(indent, 63, desc, 16, t["muted"]),
+            text(w-10, 34, item["tech"], 13.5, t["muted"], mono=True, anchor="end"),
+            text(indent, 63, desc, 15, t["muted"]),
         ]
     else:
         indent = 30
-        lines = wrap(item["description"], w - indent, 16, max_lines=3)
+        lines = wrap(item["description"], w - indent - 8, 16, max_lines=4)
         require_fit(f"Project {item['name']} tech (narrow)", item["tech"], w - indent, 13.5, mono=True)
         body = [
             mark(item["name"], 0, 15, 20 if narrow else 24, t),
@@ -416,8 +443,20 @@ def render_project(item: dict[str, Any], index: int, w: int, narrow: bool, t: di
         body.append(text(indent, y + 5, item["tech"], 13.5, t["muted"], mono=True))
         h = y + 27
     body.append(hairline(h - 0.5, 0, w, t))
-    body.append(arrow(w, 31 if narrow else 34, t))
-    return svg(w, h, f"Project {item['name']}: {item['description']}", "".join(body), t)
+    y = 31 if narrow else 34
+    body.append(arrow(indent + text_px(item["name"], 18, weight=600) + 18, y, t))
+    primary = svg(w, h, f"Project {item['name']}: {item['description']}", "".join(body), t)
+    code = None
+    if code_w:
+        label = "</>" if narrow else "Code"
+        pad = 1 if narrow else 17
+        require_fit("Project source link", label, code_w - pad, 13.5, mono=True)
+        body_code = text(code_w - pad, y, label, 13.5, t["muted"], mono=True, anchor="end")
+        if not narrow:
+            body_code += arrow(code_w, y, t)
+        body_code += hairline(h - .5, 0, code_w, t)
+        code = svg(code_w, h, f"Source code for {item['name']}", body_code, t)
+    return primary, code
 
 
 def render_also(item: dict[str, Any], cw: float, side: str, narrow: bool, t: dict[str, str]) -> str:
@@ -560,22 +599,22 @@ def build_readme(p: dict[str, Any], merged: int, has_light_skills: bool) -> str:
         picture("header", f"{ident['username']} · {ident['name']}. {ident['tagline']} {meta}. {p['testTotal']:,} CI passes across four tracked projects", "100%", eager=True, animated=True),
     )))
 
-    out.append('<p align="center"><strong>' +
-               link(portfolio["url"], portfolio["title"], esc(portfolio["title"]) + ' ↗') +
-               '</strong><br>' + esc(portfolio["description"]) + '</p>')
-    out.append('<p align="center">' +
-               link(portfolio["workUrl"], "Selected work", "Selected work") + ' · ' +
-               link(portfolio["resumeUrl"], "Résumé", "Résumé") + '</p>')
+    out.append(row(*(link(portfolio[field], label, picture(f"nav-{key}", label, f"{percent}%"))
+                     for key, field, label, percent in PORTFOLIO_NAV)))
 
     out.append(row(picture("projects-heading", f"{proj['title']}: {proj['subtitle']}", "100%")))
-    # Keep repository links available as native text, even when project cards open live demos.
-    source_links = [link(item["sourceUrl"], f"Source code for {item['name']}", esc(item["name"]))
-                    for item in proj["items"] if item.get("sourceUrl")]
-    if source_links:
-        out.append('<p align="center"><strong>Source code:</strong> ' + " · ".join(source_links) + "</p>")
     for item in proj["items"]:
-        out.append(row(link(item["url"], f"Project {item['name']}",
-                            picture(item["id"], f"{item['name']}: {item['description']} ({item['tech']})", "100%"))))
+        source = item.get("sourceUrl")
+        pct = 100 - PROJECT_CODE_PERCENT if source else 100
+        main = picture(item["id"], f"{item['name']}: {item['description']} ({item['tech']})", f"{pct}%")
+        label = f"Source code for {item['name']}"
+        code = picture(item["id"] + "-code", label, f"{PROJECT_CODE_PERCENT}%") if source else ""
+        if source == item["url"]:
+            # Repository-only project: one keyboard stop for the whole row.
+            out.append(row(link(source, label, main + code)))
+        else:
+            out.append(row(link(item["url"], f"Project {item['name']}", main),
+                           link(source, label, code) if source else ""))
 
     out.append(row(picture("oss-heading", f"{oss['title']}: {oss['subtitle'].replace('{mergedPrs}', str(merged))}", "100%")))
     for item in oss["items"]:
@@ -706,9 +745,14 @@ def build(offline: bool, section: str = "all", skip_unchanged: bool = False) -> 
             emit(f"{item['id']}-repo", render_oss_repo(item, half, narrow, t))
             emit(f"{item['id']}-pr", render_oss_pr(item, half, narrow, t))
 
-        emit("projects-heading", render_section(proj["title"], proj["subtitle"], w, narrow, t))
-        for i, item in enumerate(proj["items"], start=1):
-            emit(item["id"], render_project(item, i, w, narrow, t))
+        for nav_key, _, label, percent in PORTFOLIO_NAV:
+            emit(f"nav-{nav_key}", render_nav(nav_key, label, w * percent / 100, narrow, t))
+        emit("projects-heading", render_section(proj["title"], proj["subtitle"], w, narrow, t, compact=True))
+        for item in proj["items"]:
+            primary, code = render_project(item, w, narrow, t)
+            emit(item["id"], primary)
+            if code:
+                emit(item["id"] + "-code", code)
 
         emit("also-heading", render_minor_heading(proj["alsoTitle"], w, narrow, t, indent=40 if not narrow else 30))
         for left, right in proj["also"]:
