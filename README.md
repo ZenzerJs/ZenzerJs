@@ -37,7 +37,7 @@
 
 <details><summary>Public GitHub stats and CI sources</summary>
 
-**Public PRs:** 203 authored and merged · 15 authored and open · PR authorship is separate from merging someone else's PR.
+**Public PRs:** 203 authored and merged · 17 authored and open · PR authorship is separate from merging someone else's PR.
 
 **Public issues authored:** [1 open](https://github.com/issues?q=is%3Apublic+is%3Aissue+author%3AZenzerJs+is%3Aopen) · [1 closed](https://github.com/issues?q=is%3Apublic+is%3Aissue+author%3AZenzerJs+is%3Aclosed).
 
