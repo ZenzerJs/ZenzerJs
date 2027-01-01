@@ -1,14 +1,20 @@
 {
-  "authored_commits": 1258,
+  "authored_commits": 1276,
   "issues": {
     "closed": 1,
     "open": 1
   },
   "prs": {
-    "authored_merged": 213,
-    "authored_open": 13,
+    "authored_merged": 215,
+    "authored_open": 12,
     "external": {
       "recent": [
+        {
+          "merged_at": "2027-01-01T14:53:55Z",
+          "number": 1249,
+          "repo": "lezli01/vincent",
+          "title": "Show rendered instructions on manual gate approval"
+        },
         {
           "merged_at": "2026-12-19T22:41:05Z",
           "number": 7478,
@@ -20,15 +26,9 @@
           "number": 7290,
           "repo": "UKGovernmentBEIS/inspect_ai",
           "title": "fix(dataset): clamp limit to dataset length in hf_dataset"
-        },
-        {
-          "merged_at": "2026-12-13T01:24:46Z",
-          "number": 7241,
-          "repo": "UKGovernmentBEIS/inspect_ai",
-          "title": "fix(score): preserve GenerateConfig precedence when rescoring with evaluated model"
         }
       ],
-      "total": 4
+      "total": 5
     },
     "merged_by_tracked": 223
   },
